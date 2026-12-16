@@ -996,14 +996,16 @@ function getExchangeClient(user) {
   const hl = hlSdk();
   if (!_sharedTransport) _sharedTransport = new hl.HttpTransport();
   const wallet = new (ethersLib().Wallet)(decryptSecret(user.agentKeyEnc));
-  // The agent key signs; defaultVaultAddress names the master account the
-  // agent is approved for, so orders land on the user's own account.
+  // The agent key signs. Orders signed by an approved agent wallet apply
+  // to the master account automatically, so no vault address is set here:
+  // in the SDK that field is only for trading on behalf of a registered
+  // vault, and Hyperliquid rejects orders that name a plain user account
+  // as a vault ("Vault not registered").
   // Asset ids already encode the dex (110000+ for xyz), so one client
   // serves both universes.
   return new hl.ExchangeClient({
     transport: _sharedTransport,
     wallet,
-    defaultVaultAddress: user.walletAddress,
   });
 }
 
@@ -1021,8 +1023,7 @@ async function placeMarketOrder(client, user, meta, isBuy, size, reduceOnly, ref
         t: { limit: { tif: 'Ioc' } },
       }],
       grouping: 'na',
-    },
-    { vaultAddress: user.walletAddress }
+    }
   );
   const statuses = res && res.response && res.response.data && res.response.data.statuses;
   const status = Array.isArray(statuses) ? statuses[0] : null;
